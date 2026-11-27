@@ -21,6 +21,15 @@
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="smsto" />
         </intent>
+        <!-- Android 11+ package visibility: without this the dialer app is invisible to us and
+             resolveActivity() returns null for a tel: intent, so nothing happens on a tap. -->
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+            <data android:scheme="tel" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+        </intent>
         <!-- required to query the browser's Custom Tabs service capabilities
              (e.g. ephemeral browsing support) on Android 11+ -->
         <intent>

@@ -42,6 +42,8 @@ class KeyboardView extends PopupWindow implements OnGlobalLayoutListener {
     private final View rootView;
     private final KeyboardHeightListener listener;
     private int lastOrientation = -1, lastKeyboardHeight = -1;
+    /** The tallest visible frame seen in this orientation, i.e. the frame with no keyboard up. */
+    private int maxVisibleBottom = 0;
 
     public KeyboardView(Activity activity, KeyboardHeightListener listener) {
         super(activity);
@@ -75,16 +77,28 @@ class KeyboardView extends PopupWindow implements OnGlobalLayoutListener {
             @Override
             public void run() {
                 Point screenSize = new Point();
-                activity.getWindowManager().getDefaultDisplay().getSize(screenSize);
+                // getRealSize, not getSize: the window is laid out edge to edge
+                // (setDecorFitsSystemWindows(false)), so the JavaFX scene covers the whole display and
+                // the keyboard has to be measured against that same height. The navigation bar is drawn
+                // over the keyboard, so it is part of what the keyboard hides.
+                activity.getWindowManager().getDefaultDisplay().getRealSize(screenSize);
 
                 Rect bounds = new Rect();
                 rootView.getWindowVisibleDisplayFrame(bounds);
                 int orientation = activity.getResources().getConfiguration().orientation;
-                int keyboardHeight = screenSize.y - bounds.bottom;
+
+                boolean rotated = orientation != lastOrientation;
+                if (rotated || bounds.bottom > maxVisibleBottom) {
+                    maxVisibleBottom = bounds.bottom;
+                }
+                int hidden = screenSize.y - bounds.bottom;
+                // With no keyboard up the visible frame still stops above the navigation bar. That
+                // constant gap is the baseline: anything down to it means "no keyboard", and reporting
+                // it as a height would leave the view stuck in the raised position.
+                int baseline = screenSize.y - maxVisibleBottom;
+                int keyboardHeight = rotated || hidden <= baseline ? 0 : hidden;
                 if (listener != null) {
-                    listener.onHeightChanged(
-                            orientation != lastOrientation && keyboardHeight != lastKeyboardHeight ?
-                                    (float) 0 : (float) keyboardHeight);
+                    listener.onHeightChanged((float) keyboardHeight);
                 }
                 lastKeyboardHeight = keyboardHeight;
                 lastOrientation = orientation;

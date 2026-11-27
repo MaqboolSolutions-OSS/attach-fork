@@ -69,15 +69,19 @@ public class DalvikBrowserService {
             return false;
         }
 
-        if (!(url.startsWith("http://") || url.startsWith("https://") || url.startsWith("sms:") || url.startsWith("smsto:"))) {
-            Log.e(TAG, "Invalid URL: url should start with http://, https://, sms:, or smsto:");
+        boolean tel = url.startsWith("tel:");
+        if (!(url.startsWith("http://") || url.startsWith("https://") || url.startsWith("sms:")
+                || url.startsWith("smsto:") || tel)) {
+            Log.e(TAG, "Invalid URL: url should start with http://, https://, tel:, sms:, or smsto:");
             return false;
         }
 
         if (debug) {
             Log.v(TAG, "Launching URL: " + url);
         }
-        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+        // tel: opens the dialer with the number filled in (ACTION_DIAL). ACTION_CALL would place the
+        // call straight away and needs the CALL_PHONE runtime permission, which this service does not ask for.
+        Intent browserIntent = new Intent(tel ? Intent.ACTION_DIAL : Intent.ACTION_VIEW, Uri.parse(url));
         if (browserIntent.resolveActivity(activity.getPackageManager()) == null) {
             Log.e(TAG, "There is no activity to handle the browser intent");
             return false;
